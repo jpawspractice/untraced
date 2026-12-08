@@ -1,0 +1,89 @@
+# SafeGate witness contracts (v3 design section 1.5) — one per
+# requirement. A contract states the behaviour the verifying test must
+# actually produce, the expected outcome, the evidence quality
+# required, and the channels that must corroborate the claim.
+#
+# Channel vocabulary: "reported" (application claims and markers,
+# including kernel-recorded user events — the kernel witnesses that
+# the event was recorded, not that the claim was true),
+# "observed:trace" (kernel behaviour in a traceprinter capture),
+# "observed:slog2" (a server process's own slog2 records).
+#
+# Target-side channel production is PLANNED until Gate 2 produces a
+# real capture; the engine enforces these contracts today against
+# channel-labelled evidence and fixture captures.
+
+[contract."SG-F-01"]
+behaviour = "server accepts a sensor reading and replies with an ack carrying the reading's sequence number"
+outcome = "the ack's sequence number equals the sent reading's sequence number"
+evidence_quality = "reported marker corroborated by the server's own slog2 acceptance event (code 100)"
+build_identity = "exact"
+channels = ["reported", "observed:slog2"]
+slog2_codes = [100]
+
+[contract."SG-F-02"]
+behaviour = "a malformed message is rejected with MsgError(EINVAL) and the next valid reading then succeeds"
+outcome = "EINVAL for the malformed message; the server remains responsive afterwards"
+evidence_quality = "the server's own slog2 rejection record (code 101) corroborates the client's claim — the server's record of its own action, not the client's assertion"
+build_identity = "exact"
+channels = ["reported", "observed:slog2"]
+slog2_codes = [101]
+
+[contract."SG-F-03"]
+behaviour = "the reading source is paused for 3 s"
+outcome = "STALE is raised within the 2.5 s bound and the last value is not forwarded as fresh"
+evidence_quality = "reported marker with its measured value inside its declared limit; verdicts are recomputed, never taken from the printed claim"
+build_identity = "exact"
+channels = ["reported"]
+
+[contract."SG-F-04"]
+behaviour = "the fault suite runs: a rejection, a reply timeout and a watchdog restart"
+outcome = "slog2 codes 101, 102 and 103 are all present, each tagged with a valid requirement ID"
+evidence_quality = "the slog2 capture itself is the evidence: the gateway's own log records of its own events"
+build_identity = "exact"
+channels = ["reported", "observed:slog2"]
+slog2_codes = [101, 102, 103]
+
+[contract."SG-T-01"]
+behaviour = "100 request-reply round trips on the target"
+outcome = "every measured round trip is within the 50 ms deadline (QEMU-measured)"
+evidence_quality = "a kernel-trace BEGIN/END pair for SG-T-01 with the client thread's THREPLY-to-THRUNNING interval contained in the pair window; that interval is the reply-blocked portion only and corroborates the window — it is never read as the end-to-end latency"
+build_identity = "exact"
+channels = ["reported", "observed:trace"]
+
+[contract."SG-T-02"]
+behaviour = "the server delays its reply 250 ms against the client's 50 ms TimerTimeout (both SEND|REPLY flags, armed as the immediately preceding kernel call)"
+outcome = "the client returns ETIMEDOUT at the armed timeout AND the server records the late-reply ESRCH as the timed-out-client signature without faulting"
+evidence_quality = "scenario-specific evidence on both sides: client behaviour (ETIMEDOUT) plus server outcome (slog2 code 102), with a kernel-trace pair for the scenario window. A marker alone never satisfies this contract. The ESRCH line is corroboration inside this controlled scenario only — ESRCH has other causes and is never standalone proof of a timeout"
+build_identity = "exact"
+channels = ["reported", "observed:trace", "observed:slog2"]
+slog2_codes = [102]
+
+[contract."SG-X-01"]
+behaviour = "the server is frozen and then killed mid-request"
+outcome = "the watchdog detects the missed heartbeat within 500 ms, the in-flight client receives an error (never hangs), and a fresh request succeeds after the restart"
+evidence_quality = "the watchdog's own slog2 restart record (code 103) corroborates the test's claim"
+build_identity = "exact"
+channels = ["reported", "observed:slog2"]
+slog2_codes = [103]
+
+[contract."SG-X-03"]
+behaviour = "the delayed-service and unavailable-service scenarios run against the client"
+outcome = "zero OK results are reported without a real reply"
+evidence_quality = "reported markers for the scenario with measured values inside their limits; the client's result type has no code path that manufactures a successful reading"
+build_identity = "exact"
+channels = ["reported"]
+
+[contract."SG-S-02"]
+behaviour = "one binary is rebuilt without re-running its tests"
+outcome = "the pack refuses GREEN: the hash mismatch is flagged at verify time"
+evidence_quality = "host-side recomputation — every cited artifact is re-hashed at verify time and compared with the recorded value; nothing is taken on trust from the original run"
+build_identity = "exact"
+channels = ["reported"]
+
+[contract."SG-S-03"]
+behaviour = "the secpol policy source is checked, compiled, and looked for in the built image"
+outcome = "policy present, secpolcompile succeeds, secpol.bin present in the image inventory"
+evidence_quality = "presence, parse and compile evidence only (levels 1-2). Runtime enforcement is not evidenced by this contract and is not claimed"
+build_identity = "exact"
+channels = ["reported"]

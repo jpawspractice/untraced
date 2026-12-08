@@ -1,0 +1,78 @@
+# SafeGate test registry — canonical test IDs and the requirements each test
+# verifies. This file is the ground-truth side of every requirement<->test
+# link: a requirement's `verifies_via` header and the matching [[test]]
+# entry here must agree, or the link is reported one-sided.
+#
+# GAP-1 (planted demo gap): deleting the verifies entry for SG-X-03 from
+# T-08 below is the one-line change that must turn the pack RED with
+# "ORPHAN REQUIREMENT SG-X-03".
+
+[[test]]
+id = "T-01"
+title = "Send 100 readings; verify 100 acks with matching sequence numbers"
+verifies = ["SG-F-01"]
+kind = "target"
+cases = ["reading-ack"]
+
+[[test]]
+id = "T-02"
+title = "Send a malformed message; verify EINVAL, then verify a valid reading succeeds"
+verifies = ["SG-F-02"]
+kind = "target"
+cases = ["malformed-reject"]
+
+[[test]]
+id = "T-03"
+title = "Pause the reading source for 3 s; verify STALE is raised and the last value is not forwarded as fresh"
+verifies = ["SG-F-03"]
+kind = "target"
+cases = ["stale-detection"]
+
+[[test]]
+id = "T-04"
+title = "Run the fault suite; grep slog2info output and verify each event class (rejection, timeout, restart) is present with a valid requirement ID"
+verifies = ["SG-F-04"]
+kind = "target"
+cases = ["slog-tagging"]
+
+[[test]]
+id = "T-05"
+title = "Run 100 request-reply round trips in QEMU; record the distribution and verify all measured round trips are within the 50 ms deadline (QEMU-measured)"
+verifies = ["SG-T-01"]
+kind = "target"
+cases = ["reply-roundtrip"]
+
+[[test]]
+id = "T-06"
+title = "Delay the server reply 250 ms against a 50 ms timeout; verify the client returns ETIMEDOUT with measured blocking near the timeout, and verify the server logs the late MsgReply ESRCH as the expected timed-out-client signature without faulting"
+verifies = ["SG-T-02"]
+kind = "target"
+cases = ["reply-timeout", "late-reply-esrch"]
+
+[[test]]
+id = "T-07"
+title = "Freeze and then kill the server mid-request; verify heartbeat detection within 500 ms, verify the in-flight client receives an error, and verify a fresh request succeeds after watchdog restart"
+verifies = ["SG-X-01"]
+kind = "target"
+cases = ["watchdog-detect", "server-restart"]
+
+[[test]]
+id = "T-08"
+title = "Run the delayed-service and unavailable-service scenarios; verify zero OK results are reported without a real reply"
+verifies = ["SG-X-03"]
+kind = "target"
+cases = ["no-fabricated-success"]
+
+[[test]]
+id = "T-09"
+title = "Rebuild one binary without re-running its tests; verify the tool flags the hash mismatch and refuses a green pack"
+verifies = ["SG-S-02"]
+kind = "host"
+cases = ["evidence-binding"]
+
+[[test]]
+id = "T-10"
+title = "Verify the secpol policy source is present, run secpolcompile and verify it succeeds, and verify secpol.bin is present in the built image inventory"
+verifies = ["SG-S-03"]
+kind = "host"
+cases = ["secpol-present-compile-ship"]
