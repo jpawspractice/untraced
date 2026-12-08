@@ -1,0 +1,169 @@
+{
+  "suite": "untraced-mutation/1",
+  "tool_version": "0.2.0",
+  "rules_version": "untraced-rules/2",
+  "generated_at": "2026-12-05T17:05:01Z",
+  "frozen_classes": [
+    "MISSING_TEST_LINK",
+    "UNTRACED_BINARY",
+    "BINARY_HASH_MISMATCH",
+    "STALE_EVIDENCE",
+    "RESULT_CONTRADICTION",
+    "WITNESS_MISMATCH",
+    "EVIDENCE_UNRELIABLE",
+    "MISSING_SCENARIO",
+    "BASELINE_DRIFT",
+    "RUN_ID_MISMATCH"
+  ],
+  "controls": [
+    {
+      "name": "control-pristine",
+      "kind": "control",
+      "expected": "NONE",
+      "detected": [],
+      "green": true,
+      "outcome": "CLEAN",
+      "false_green": false
+    },
+    {
+      "name": "control-fresh-run",
+      "kind": "control",
+      "expected": "NONE",
+      "detected": [],
+      "green": true,
+      "outcome": "CLEAN",
+      "false_green": false
+    },
+    {
+      "name": "control-equivalent-comment",
+      "kind": "control",
+      "expected": "NONE",
+      "detected": [],
+      "green": true,
+      "outcome": "CLEAN",
+      "false_green": false
+    }
+  ],
+  "mutants": [
+    {
+      "name": "mutant-missing-test-link",
+      "kind": "mutant",
+      "expected": "MISSING_TEST_LINK",
+      "detected": [
+        "BASELINE_DRIFT",
+        "MISSING_TEST_LINK"
+      ],
+      "green": false,
+      "outcome": "KILLED",
+      "false_green": false
+    },
+    {
+      "name": "mutant-untraced-binary",
+      "kind": "mutant",
+      "expected": "UNTRACED_BINARY",
+      "detected": [
+        "BINARY_HASH_MISMATCH",
+        "UNTRACED_BINARY"
+      ],
+      "green": false,
+      "outcome": "KILLED",
+      "false_green": false
+    },
+    {
+      "name": "mutant-binary-hash-mismatch",
+      "kind": "mutant",
+      "expected": "BINARY_HASH_MISMATCH",
+      "detected": [
+        "BINARY_HASH_MISMATCH"
+      ],
+      "green": true,
+      "outcome": "KILLED",
+      "false_green": false
+    },
+    {
+      "name": "mutant-stale-evidence",
+      "kind": "mutant",
+      "expected": "STALE_EVIDENCE",
+      "detected": [
+        "STALE_EVIDENCE"
+      ],
+      "green": false,
+      "outcome": "KILLED",
+      "false_green": false
+    },
+    {
+      "name": "mutant-result-contradiction",
+      "kind": "mutant",
+      "expected": "RESULT_CONTRADICTION",
+      "detected": [
+        "RESULT_CONTRADICTION"
+      ],
+      "green": false,
+      "outcome": "KILLED",
+      "false_green": false
+    },
+    {
+      "name": "mutant-witness-mismatch",
+      "kind": "mutant",
+      "expected": "WITNESS_MISMATCH",
+      "detected": [
+        "WITNESS_MISMATCH"
+      ],
+      "green": false,
+      "outcome": "KILLED",
+      "false_green": false
+    },
+    {
+      "name": "mutant-evidence-unreliable",
+      "kind": "mutant",
+      "expected": "EVIDENCE_UNRELIABLE",
+      "detected": [
+        "EVIDENCE_UNRELIABLE"
+      ],
+      "green": false,
+      "outcome": "KILLED",
+      "false_green": false
+    },
+    {
+      "name": "mutant-missing-scenario",
+      "kind": "mutant",
+      "expected": "MISSING_SCENARIO",
+      "detected": [
+        "MISSING_SCENARIO"
+      ],
+      "green": false,
+      "outcome": "KILLED",
+      "false_green": false
+    },
+    {
+      "name": "mutant-baseline-drift",
+      "kind": "mutant",
+      "expected": "BASELINE_DRIFT",
+      "detected": [
+        "BASELINE_DRIFT"
+      ],
+      "green": true,
+      "outcome": "KILLED",
+      "false_green": false
+    },
+    {
+      "name": "mutant-run-id-mismatch",
+      "kind": "mutant",
+      "expected": "RUN_ID_MISMATCH",
+      "detected": [
+        "RUN_ID_MISMATCH"
+      ],
+      "green": false,
+      "outcome": "KILLED",
+      "false_green": false
+    }
+  ],
+  "summary": {
+    "mutants": 10,
+    "killed": 10,
+    "controls": 3,
+    "controls_clean": 3,
+    "false_greens": 0
+  },
+  "passed": true
+}
