@@ -1,0 +1,11 @@
+safegate_test: suite start (target qemu-x86_64-qnx800, run run-20261205T170000Z-a1b2c3d)
+safegate_test: server pid 4302, watchdog pid 4303, client pid 4304
+TRACE-REQ SG-F-01 TEST=TEST-01 CASE=reading-ack RESULT=PASS MEASURED_MS=3 LIMIT_MS=50
+TRACE-REQ SG-F-02 TEST=TEST-02 CASE=malformed-reject RESULT=PASS MEASURED_MS=2 LIMIT_MS=50
+TRACE-REQ SG-F-03 TEST=TEST-03 CASE=stale-detection RESULT=PASS MEASURED_MS=2092 LIMIT_MS=2500
+TRACE-REQ SG-F-04 TEST=TEST-04 CASE=slog-tagging RESULT=PASS MEASURED_MS=5 LIMIT_MS=50
+TRACE-REQ SG-T-01 TEST=TEST-05 CASE=reply-roundtrip RESULT=PASS MEASURED_MS=41 LIMIT_MS=50
+safegate_test: starting case reply-timeout (TEST-06)
+Memory fault (core dumped)
+safegate_test terminated (SIGSEGV) pid 4305
+run.sh: target test binary exited with status 139; no SUMMARY line captured
