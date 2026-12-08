@@ -1,0 +1,11 @@
+{
+  "note": "Manifest sidecar content (v1 SS4d) in the v3 image-manifest.json layout: project binary -> source -> requirements. Stock SDP entries are allowlisted and must produce no findings. All values synthetic, matching ground-truth.json.",
+  "project_binaries": [
+    {"binary": "safegate_server", "source": ["src/qnx/server.c"], "requirements": ["SG-F-01", "SG-F-02", "SG-T-02"]},
+    {"binary": "safegate_client", "source": ["src/qnx/client.c"], "requirements": ["SG-F-03", "SG-T-01", "SG-T-02", "SG-X-03"]},
+    {"binary": "safegate_watchdog", "source": ["src/qnx/watchdog.c"], "requirements": ["SG-X-01"]},
+    {"binary": "safegate_test", "source": ["src/qnx/test_main.c"], "requirements": ["SG-F-01", "SG-F-02", "SG-F-03", "SG-F-04", "SG-T-01", "SG-T-02", "SG-X-01", "SG-X-03"]}
+  ],
+  "stock_allowlist": ["startup-x86_64", "procnto-smp-instr", "libc.so.5", "usr/lib/ldqnx-64.so.2", "libslog2.so.1", "sshd", "slog2", "secpol.bin"],
+  "started_in_script": ["safegate_watchdog", "safegate_server"]
+}

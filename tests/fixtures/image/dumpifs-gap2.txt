@@ -1,0 +1,17 @@
+   Offset     Size  Name
+   ------     ----  ----
+ 0x000000  0x00800  startup-x86_64
+ 0x000800  0x3d400  procnto-smp-instr
+ 0x03dc00  0x5a200  libc.so.5
+ 0x097e00  0x00000  usr/lib/ldqnx-64.so.2 -> /proc/boot/libc.so.5
+ 0x097e00  0x0b300  libslog2.so.1
+ 0x0a3100  0x18400  sshd
+ 0x0bb500  0x03c00  slog2
+ 0x0bf100  0x00210  secpol.bin
+ 0x0bf400  0x0a600  safegate_server
+ 0x0c9a00  0x08e00  safegate_client
+ 0x0d2800  0x06400  safegate_watchdog
+ 0x0d8c00  0x0c200  safegate_test
+ 0x0e4e00  0x04a00  legacy_diag
+
+Checksums:  image=0x91d377be  startup=0x00000000  uncompressed_size=0x000e9810

@@ -1,0 +1,39 @@
+# FIXTURE: GAP-2 variant of ifs-clean.build. One added line (marked below) ships
+# legacy_diag in the image. It appears in no manifest, requirement or test and
+# has no [+script] startup line.
+# Expected finding with dumpifs-gap2.txt: UNTRACED_ARTIFACT legacy_diag. Pack RED.
+
+[virtual=x86_64,bios] .bootstrap = {
+    startup-x86_64
+    PATH=/proc/boot:/bin:/usr/bin procnto-smp-instr
+}
+
+[+script] .script = {
+    procmgr_symlink ../../proc/boot/libc.so.5 /usr/lib/ldqnx-64.so.2
+    display_msg "SafeGate fixture image"
+    secpolpush /proc/boot/secpol.bin
+    safegate_watchdog &
+    waitfor /name/safegate/watchdog
+    safegate_server &
+    waitfor /dev/safegate
+    on -t /dev/ttyS0 login
+}
+
+# Stock SDP binaries (allowlisted; no traceability findings)
+[type=link] /usr/lib/ldqnx-64.so.2 = /proc/boot/ldqnx-64.so.2
+[uid=0 gid=0 perms=0755] /proc/boot/libc.so.5 = ${QNX_TARGET}/x86_64/lib/libc.so.5
+[uid=0 gid=0 perms=0755] /proc/boot/libslog2.so.1 = ${QNX_TARGET}/x86_64/lib/libslog2.so.1
+[uid=0 gid=0 perms=0755] /proc/boot/sshd = ${QNX_TARGET}/x86_64/usr/sbin/sshd
+[uid=0 gid=0 perms=0755] /proc/boot/slog2 = ${QNX_TARGET}/x86_64/sbin/slog2
+
+# Security policy (parsed source is ../secpol/policy.txt; bin presence verified here)
+[uid=0 gid=0 perms=0444] /proc/boot/secpol.bin = secpol.bin
+
+# Project binaries (declared in the manifest; each traced to source + requirements)
+[uid=0 gid=0 perms=0755] /proc/boot/safegate_server = /host/build/safegate/safegate_server
+[uid=0 gid=0 perms=0755] /proc/boot/safegate_client = /host/build/safegate/safegate_client
+[uid=0 gid=0 perms=0755] /proc/boot/safegate_watchdog = /host/build/safegate/safegate_watchdog
+[uid=0 gid=0 perms=0755] /proc/boot/safegate_test = /host/build/safegate/safegate_test
+
+# GAP-2 PLANT: untraced binary added to the image (no manifest entry, no test)
+[uid=0 gid=0 perms=0755] /proc/boot/legacy_diag = /host/build/legacy/legacy_diag
