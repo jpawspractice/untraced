@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE: synthetic JUnit XML, host-side run run-20261205T180000Z-a1b2c3d (see README.md).
+     4 pass, 1 failure (SG-F-03), 1 skipped (SG-S-02). Host evidence only. -->
+<testsuites tests="6" failures="1" skipped="1" errors="0" time="4.812">
+  <testsuite name="safegate-host" tests="6" failures="1" skipped="1" errors="0" time="4.812" timestamp="2026-12-05T18:00:00Z">
+    <properties>
+      <property name="untraced.run_id" value="run-20261205T180000Z-a1b2c3d"/>
+      <property name="untraced.target" value="host-x86_64 (NOT target evidence)"/>
+    </properties>
+    <testcase classname="safegate.client" name="test_reading_ack" qtc:id="TEST-01" time="0.003"/>
+    <testcase classname="safegate.client" name="test_malformed_reject" qtc:id="TEST-02" time="0.002"/>
+    <testcase classname="safegate.client" name="test_stale_detection" qtc:id="TEST-03" time="2.500">
+      <failure message="STALE not raised within 2500 ms" type="AssertionError">test_stale_detection: expected STALE status after 2100 ms pause, client forwarded last value as fresh</failure>
+    </testcase>
+    <testcase classname="safegate.client" name="test_reply_roundtrip" qtc:id="TEST-05" time="0.044"/>
+    <testcase classname="safegate.client" name="test_reply_timeout" qtc:id="TEST-06" time="0.053"/>
+    <testcase classname="safegate.pack" name="test_evidence_binding" qtc:id="TEST-09" time="0.000">
+      <skipped message="pack manifest not generated in host-only run"/>
+    </testcase>
+  </testsuite>
+</testsuites>
