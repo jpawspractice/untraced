@@ -1,0 +1,5 @@
+1796486400.102310 [safegate = safegate_server.4102] [safegate] [100] [SLOG2_INFO] [tid 1] server ready, channel created (ChannelCreate flags=0)
+1796486400.118204 [safegate = safegate_client.4104] [safegate] [100] [SLOG2_INFO] [tid 2] req=SG-F-01 reading seq=1042 accepted, ack sent
+1796486400.305441 [safegate = safegate_client.4104] [safegate] [102] [SLOG2_ERROR] [tid 2] req=SG-T-02 reply timeout, MsgSend returned ETIMEDOUT after 52 ms (budget 50 ms)
+1796486400.512908 [safegate = safegate_watchdog.4103] [safegate] [103] [SLOG2_ERROR] [tid 1] req=SG-X-01 heartbeat missed, server restarted (new pid 4117), fresh requests succeeding
+1796486400.514002 [safegate = safegate_server.4117] [safegate] [100] [SLOG2_INFO] [tid 1] server ready after restart, channel created (ChannelCreate flags=0)
