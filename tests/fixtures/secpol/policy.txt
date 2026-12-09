@@ -1,0 +1,10 @@
+type safegate_server_t;
+type safegate_client_t;
+type safegate_watchdog_t;
+type safegate_test_t;
+
+allow safegate_client_t safegate_server_t : channel connect;
+allow safegate_test_t safegate_server_t : channel connect;
+allow safegate_watchdog_t safegate_server_t : channel connect;
+allow safegate_watchdog_t safegate_server_t : process signal;
+allow_attach safegate_server_t /dev/safegate;
