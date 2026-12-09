@@ -45,6 +45,14 @@ class TraceCapture:
     unreliable_reqs: set = field(default_factory=set)
     discontinuities: list = field(default_factory=list)  # (after_event, next_event)
     process_creates: list = field(default_factory=list)  # binary names
+    # v4 (2.0 candidate): blind-spot signals for the four-state
+    # evidence layer. open_reqs: BEGIN observed but the capture ended
+    # before its END (truncated window). uncontained_discontinuities:
+    # event-number jumps that fall outside every closed pair window --
+    # lost events whose content is unaccounted for, so absence of a
+    # pair anywhere in this capture is not evidence of absence.
+    open_reqs: set = field(default_factory=set)
+    uncontained_discontinuities: list = field(default_factory=list)
 
     def channel_for(self, req_id: str) -> str:
         """'observed' / 'unreliable' / 'absent' for one requirement."""
@@ -120,7 +128,43 @@ def parse_traceprinter_text(text: str) -> TraceCapture:
         begin_idx, end_idx = pair.pop("_begin_idx"), pair.pop("_end_idx")
         if any(begin_idx <= j < end_idx for j in jump_after_index):
             capture.unreliable_reqs.add(req_id)
+    # v4: pairs still open when the capture ends are truncated
+    # windows. A discontinuity is "contained" when it lies strictly
+    # inside one closed pair's event span -- the lost events are then
+    # accounted for by that pair's unreliability, and only that pair
+    # is impugned. Any other discontinuity leaves lost events
+    # unaccounted for: absence anywhere else in the capture stops
+    # being evidence of absence.
+    capture.open_reqs = set(open_pairs)
+    for prev, cur in capture.discontinuities:
+        if not _jump_contained(events, prev, cur):
+            capture.uncontained_discontinuities.append((prev, cur))
     return capture
+
+
+def _jump_contained(events, prev_no: int, cur_no: int) -> bool:
+    """True when the event-number jump prev_no -> cur_no lies strictly
+    inside one closed USREVENT pair's event span (the lost events are
+    then accounted for by that pair's unreliability, and only it)."""
+    open_idx: dict = {}
+    spans = []
+    for idx, ev in enumerate(events):
+        _i, no, _ts, cls, _kind, rest = ev
+        if cls != "USREVENT":
+            continue
+        m = USER_EVENT_RE.search(rest)
+        if not m:
+            continue
+        req, which = m.group("req"), m.group("which")
+        if which == "BEGIN":
+            open_idx[req] = idx
+        elif req in open_idx:
+            spans.append((open_idx.pop(req), idx))
+    positions = {ev[1]: idx for idx, ev in enumerate(events)}
+    if prev_no not in positions or cur_no not in positions:
+        return False
+    j = positions[prev_no]
+    return any(b <= j < e for b, e in spans)
 
 
 def parse_slog2_text(text: str) -> dict:
@@ -161,6 +205,9 @@ def load_channel_data(root: Path):
             trace.unreliable_reqs |= one.unreliable_reqs
             trace.discontinuities.extend(one.discontinuities)
             trace.process_creates.extend(one.process_creates)
+            trace.open_reqs |= one.open_reqs
+            trace.uncontained_discontinuities.extend(
+                one.uncontained_discontinuities)
     slog: dict = {}
     slog_dir = root / "evidence" / "slog2"
     if slog_dir.is_dir():

@@ -1,4 +1,5 @@
-"""Untraced CLI: scan / ingest / check / report / pack / verify.
+"""Untraced CLI: scan / ingest / check / report / pack / verify /
+release-id / evidence / authorize / mutate.
 
 Exit codes (v1 design): 0 clean · 1 ERROR findings or any FAILING
 requirement · 2 tool/usage error (unparseable input, missing files).
@@ -177,15 +178,113 @@ def cmd_verify(args) -> int:
     return 0 if green and not findings else 1
 
 
+def cmd_evidence(args) -> int:
+    """v4: four-state evidence resolution + minimum-proof plan."""
+    from .evstate import release_decision, resolve_evidence
+    from .minproof import plan_minimum_proof
+
+    root = Path(args.root).resolve()
+    config = load_config(root)
+    graph, rep = _pipeline(root, config)
+    contracts, _cf = load_witness_contracts(root / config["tests_dir"])
+    trace, slog = load_channel_data(root)
+    evidences = resolve_evidence(rep, graph, contracts, trace, slog,
+                                 root)
+    decision = release_decision(rep, evidences)
+    plan = plan_minimum_proof(evidences, graph)
+    for ev in evidences:
+        print(f"{ev.req_id}: champion={ev.champion_state} "
+              f"evidence={ev.evidence_state} "
+              f"gate={'PASS' if ev.gate_pass else 'BLOCK'}")
+        for item in ev.items:
+            print(f"  [{item.kind}] {item.state}: "
+                  + "; ".join(item.reasons))
+    print(f"Release decision: {decision['decision']}")
+    for blocker in decision["blockers"]:
+        print(f"  BLOCKER: {blocker}")
+    if plan["ranked"] or plan["prerequisites"] or plan["unclosable"]:
+        print("Minimum-proof plan:")
+        for action in plan["prerequisites"]:
+            print(f"  [{action['kind']}] {action['target']}: "
+                  f"{action['reason']}")
+        for rank, action in enumerate(plan["ranked"], start=1):
+            print(f"  #{rank} [RUN_TEST] {action['target']} "
+                  f"(cost {action['cost']}) closes: "
+                  + ", ".join(action["closes"]))
+        for action in plan["unclosable"]:
+            print(f"  [NEW_TEST_REQUIRED] {action['target']}: "
+                  f"{action['reason']}")
+    out_dir = root / "out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "decision": decision,
+        "requirements": [ev.to_dict() for ev in evidences],
+        "minimum_proof_plan": plan,
+    }
+    (out_dir / "evidence-states.json").write_text(
+        json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(f"Wrote {out_dir / 'evidence-states.json'}")
+    return 0 if decision["decision"] == "PASS" else 1
+
+
 def cmd_release_id(args) -> int:
     root = Path(args.root).resolve()
     config = load_config(root)
     graph, rep = _pipeline(root, config)
     dna = build_release_dna(root, graph, rep)
+    if args.out:
+        out_path = Path(args.out)
+        if not out_path.is_absolute():
+            out_path = Path.cwd() / out_path
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(dna, indent=2) + "\n",
+                            encoding="utf-8")
+        print(f"Release DNA written to {out_path}")
     print(json.dumps(dna, indent=2))
     print(f"Release ID: {release_id(dna)}")
     print(f"Trust boundary: {TRUST_BOUNDARY}")
     return 0
+
+
+def cmd_authorize(args) -> int:
+    """v5: claim authorization against a retained baseline release
+    identity (Zero-Trust eligibility gate)."""
+    from .authorize import authorize_project, load_baseline_dna
+    from .evstate import resolve_evidence
+
+    root = Path(args.root).resolve()
+    config = load_config(root)
+    graph, rep = _pipeline(root, config)
+    contracts, _cf = load_witness_contracts(root / config["tests_dir"])
+    trace, slog = load_channel_data(root)
+    evidences = resolve_evidence(rep, graph, contracts, trace, slog,
+                                 root)
+    if args.baseline_root:
+        broot = Path(args.baseline_root).resolve()
+        bconfig = load_config(broot)
+        bgraph, brep = _pipeline(broot, bconfig)
+        baseline_dna = build_release_dna(broot, bgraph, brep)
+    else:
+        baseline_dna = load_baseline_dna(Path(args.baseline))
+    payload = authorize_project(root, graph, rep, evidences,
+                                baseline_dna)
+    print(f"Baseline Release ID: {payload['baseline_release_id']}")
+    print(f"Current Release ID:  {payload['current_release_id']}")
+    for claim in payload["claims"]:
+        print(f"{claim['id']}: "
+              f"{'AUTHORIZED' if claim['authorized'] else 'REFUSED'}")
+        for refusal in claim["refusals"]:
+            print(f"  REFUSAL: {refusal}")
+    for caveat in payload["caveats"]:
+        print(f"Caveat: {caveat}")
+    print(f"Authorization decision: {payload['decision']}")
+    print(f"Trust boundary: {TRUST_BOUNDARY}")
+    out_dir = root / "out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "authorization.json").write_text(
+        json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(f"Wrote {out_dir / 'authorization.json'}")
+    return 0 if payload["decision"] == "AUTHORIZED" else 1
 
 
 def cmd_mutate(args) -> int:
@@ -256,9 +355,29 @@ def main(argv=None) -> int:
         help="trusted Release ID, independently retained, to check "
              "RELEASE_MATCHED against")
 
-    sub.add_parser(
+    p_release_id = sub.add_parser(
         "release-id", help="print the project's Release DNA and its "
                            "Release ID")
+    p_release_id.add_argument(
+        "--out", default=None,
+        help="also write the bare Release DNA JSON to this file "
+             "(a retained baseline for `authorize`)")
+
+    p_authorize = sub.add_parser(
+        "authorize", help="v5: authorize this project's claims "
+                          "against a retained baseline Release DNA")
+    group = p_authorize.add_mutually_exclusive_group(required=True)
+    group.add_argument(
+        "--baseline", default=None,
+        help="baseline Release DNA JSON file (from release-id --out)")
+    group.add_argument(
+        "--baseline-root", default=None,
+        help="baseline project root; its Release DNA is recomputed")
+
+    sub.add_parser(
+        "evidence", help="v4: four-state evidence resolution "
+                         "(VERIFIED/GAP/UNKNOWN/INVALID) and the "
+                         "minimum-proof plan for a blocked release")
 
     p_mutate = sub.add_parser(
         "mutate", help="run the evidence mutation suite against a "
@@ -271,7 +390,8 @@ def main(argv=None) -> int:
     handler = {"scan": cmd_scan, "ingest": cmd_ingest,
                "check": cmd_check, "report": cmd_report,
                "pack": cmd_pack, "verify": cmd_verify,
-               "release-id": cmd_release_id,
+               "release-id": cmd_release_id, "evidence": cmd_evidence,
+               "authorize": cmd_authorize,
                "mutate": cmd_mutate}[args.command]
     try:
         return handler(args)

@@ -94,6 +94,21 @@ def build_release_dna(root: Path, graph, report) -> dict:
         "targets": sorted({m.get("target", "") for m in manifests}),
     }
     policy = {"tool_version": __version__, "rules_version": RULES_VERSION}
+    # v5 (Zero-Trust candidate): the composite release identity also
+    # binds the POLICY FILES the verdict depends on. In v4 these were
+    # trusted project inputs hashed nowhere: a witness contract could
+    # be weakened, or the image manifest's allowlist widened, after
+    # verification without moving any identity. Binding them into the
+    # DNA makes post-verification policy changes detectable against
+    # a retained baseline (see authorize.py).
+    policy_files = {}
+    for label, rel in (
+            ("witness_contracts", "tests/witness.toml"),
+            ("image_manifest", "image/image-manifest.json"),
+            ("project_config", "untraced.toml")):
+        path = root / rel
+        policy_files[f"{label}_sha256"] = (
+            sha256_file(path) if path.is_file() else None)
     evidence: dict = {}
     results_path = root / "evidence" / "results.jsonl"
     if results_path.is_file():
@@ -112,6 +127,7 @@ def build_release_dna(root: Path, graph, report) -> dict:
         "image": image,
         "execution": execution,
         "policy": policy,
+        "policy_files": policy_files,
         "evidence": evidence,
     }
 
