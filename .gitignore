@@ -1,2 +1,25 @@
+# QNX SDP installation and proprietary artifacts — never commit SDP binaries,
+# headers, SDK files or QNX system images (no redistribution rights).
+qnx800/
+*.ifs
+*.img
+*.bin
+*.kev
+*.tar.gz
+*.tar
+
+# Build outputs
+build/
+out/
+*.o
+*.a
+
+# Python
 __pycache__/
 *.pyc
+.venv/
+
+# Generated packs and run output (evidence sources live in evidence/ and are
+# committed deliberately, file by file — generated output is not)
+out/pack/
+*.log.tmp
