@@ -119,6 +119,13 @@ class ReqRow:
     # Every finding code attached to this requirement, simultaneously.
     # A requirement is never collapsed to a single reason (v3 section 2).
     finding_codes: list = field(default_factory=list)
+    # Mission 95+ section 9: witness-contract posture of this row.
+    # witness_observed_contract: the contract names at least one
+    # Observed channel (anything beyond the claimant's own report).
+    # witness_corroborated: such a contract, satisfied on record, with
+    # the requirement VERIFIED.
+    witness_observed_contract: bool = False
+    witness_corroborated: bool = False
 
 
 @dataclass
@@ -295,6 +302,34 @@ def analyse(graph, root: Path, head: Optional[str],
                                     f"observed execution",
                             node_id=req.id))
                         witness_ok = False
+                    elif status == "observed" and not (
+                            trace.observed_pairs.get(req.id, {}).get(
+                                "reply_blocked_us") is not None):
+                        # Mission 95+ fix D-E1-1: a BEGIN/END pair
+                        # alone is claimant-authored. The evidence
+                        # layer (evstate) has always required a
+                        # kernel-authored reply-blocked interval
+                        # contained in the window before calling the
+                        # pair independent corroboration; the report
+                        # path accepted the bare pair, so the two
+                        # paths disagreed and a pack could go GREEN
+                        # on evidence the evidence layer blocks.
+                        # Aligned here: same rule, same outcome.
+                        findings.append(Finding(
+                            code="WITNESS_MISMATCH",
+                            severity=SEVERITY_ERROR,
+                            message=f"requirement {req.id}: its "
+                                    f"witness contract requires "
+                                    f"kernel-trace corroboration, but "
+                                    f"the capture's BEGIN/END pair "
+                                    f"for it is claimant-authored "
+                                    f"only: no kernel-authored "
+                                    f"reply-blocked interval was "
+                                    f"captured inside its window, so "
+                                    f"the pair does not independently "
+                                    f"corroborate the claim",
+                            node_id=req.id))
+                        witness_ok = False
                     elif status != "observed":
                         findings.append(Finding(
                             code="WITNESS_MISMATCH",
@@ -353,10 +388,18 @@ def analyse(graph, root: Path, head: Optional[str],
                             f"{' and ' if orphan == 'ORPHAN_FULL' else ''}"
                             f"{'no verifying test' if 'TEST' in orphan or orphan == 'ORPHAN_FULL' else ''}",
                     node_id=req.id, file=req.source_file, line=req.source_line))
+        observed_contract = (
+            contract is not None
+            and any(ch != CHANNEL_REPORTED for ch in contract.channels))
+        corroborated = bool(
+            observed_contract and witness_ok and state == VERIFIED
+            and any(t in latest for t in test_ids))
         rows.append(ReqRow(
             req=req, code_units=code_units, tests=test_ids,
             verdicts=verdicts, state=state, orphan=orphan,
-            stale_reasons=stale_reasons, method=method))
+            stale_reasons=stale_reasons, method=method,
+            witness_observed_contract=observed_contract,
+            witness_corroborated=corroborated))
 
     # Code-unit level findings.
     units: dict = {}
@@ -405,6 +448,36 @@ def analyse(graph, root: Path, head: Optional[str],
         sum(1 for r in scored if r.verdict == "PASS"), len(scored))
     metrics["code_traceability"] = (
         sum(1 for req_ids in units.values() if req_ids), len(units))
+
+    # Mission 95+ section 9: the assurance split. One blended coverage
+    # number hides exactly the distinctions this tool exists to make,
+    # so each line is reported separately, always as (n, N) over the
+    # approved requirements -- unproven requirements are never removed
+    # from a denominator to inflate a line.
+    metrics["declared_traceability"] = (
+        sum(1 for row in approved if row.code_units and row.tests),
+        total)
+    metrics["test_result_coverage"] = (
+        sum(1 for row in approved
+            if any(v is not None for v in row.verdicts.values())),
+        total)
+    metrics["eligible_witness_coverage"] = (
+        sum(1 for row in approved if row.witness_observed_contract),
+        total)
+    metrics["corroborated_coverage"] = (
+        sum(1 for row in approved if row.witness_corroborated), total)
+
+    def _target_verified(row) -> bool:
+        if row.state != VERIFIED:
+            return False
+        origins = [latest[t].evidence_origin for t in row.tests
+                   if t in latest]
+        return bool(origins) and all(o == "target" for o in origins)
+
+    metrics["target_verified_coverage"] = (
+        sum(1 for row in approved if _target_verified(row)), total)
+    metrics["unproven"] = (
+        sum(1 for row in approved if row.state != VERIFIED), total)
 
     states_count = {s: 0 for s in STATES}
     for row in rows:

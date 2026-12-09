@@ -5,4 +5,4 @@ under this package during the build; this scaffold ships the package shell
 only.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"

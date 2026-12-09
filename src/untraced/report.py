@@ -178,6 +178,12 @@ def console_summary(report) -> str:
                  "pass_rate", "code_traceability"):
         lines.append(f"{name.replace('_', ' ').capitalize()}: "
                      f"{fmt_metric(report.metrics[name])}")
+    lines.append("Assurance split (section 9):")
+    for name in ("declared_traceability", "test_result_coverage",
+                 "eligible_witness_coverage", "corroborated_coverage",
+                 "target_verified_coverage", "unproven"):
+        lines.append(f"  {name.replace('_', ' ')}: "
+                     f"{fmt_metric(report.metrics[name])}")
     errors = sum(1 for f in report.findings if f.severity == SEVERITY_ERROR)
     warns = sum(1 for f in report.findings if f.severity == "WARN")
     lines.append(f"Findings: {errors} ERROR · {warns} WARN")
@@ -280,6 +286,30 @@ def render_matrix_html(report, project_name: str) -> str:
             f'<td><div class="bar"><i style="width:{pct:.1f}%"></i></div>'
             f"</td></tr>")
     parts.append("</table>")
+    parts.append("<h2>Assurance coverage (section 9 split)</h2><table>")
+    for name, label in (
+            ("declared_traceability", "Declared traceability coverage"),
+            ("test_result_coverage", "Test-result coverage"),
+            ("eligible_witness_coverage", "Eligible witness coverage"),
+            ("corroborated_coverage", "Corroborated requirement coverage"),
+            ("target_verified_coverage", "Target-verified coverage"),
+            ("unproven", "Unproven requirements")):
+        n, total = report.metrics[name]
+        pct = (100.0 * n / total) if total else 0.0
+        parts.append(
+            f"<tr><th>{label}</th>"
+            f"<td>{fmt_metric((n, total))}</td>"
+            f'<td><div class="bar"><i style="width:{pct:.1f}%\"></i></div>'
+            f"</td></tr>")
+    parts.append("</table>")
+    parts.append(
+        "<p>Eligible witness = a witness contract naming an Observed "
+        "channel. Corroborated = that contract satisfied on record with "
+        "the requirement VERIFIED. Target-verified counts requirements "
+        "verified by evidence recorded with target origin at ingest; "
+        "the origin label is claimant-supplied until the Gate 2 "
+        "trusted collection channel exists, so a nonzero value on "
+        "fixture data is not target validation.</p>")
     parts.append("<h2>Traceability matrix</h2><table>")
     parts.append(
         "<tr><th>Req</th><th>Level</th><th>ASIL</th><th>Title</th>"
